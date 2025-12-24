@@ -1,0 +1,15 @@
+spring:
+  datasource:
+    url: jdbc:mysql://localhost:3306/bankdb
+    username: root
+    password: 1232
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    show-sql: false
+
+logging:
+  level:
+    root: INFO
+    com.example.payment: DEBUG

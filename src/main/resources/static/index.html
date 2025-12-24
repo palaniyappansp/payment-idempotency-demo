@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Payment Demo</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background: #f5f5f5;
+        }
+        .container {
+            background: #fff;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0px 0px 15px rgba(0,0,0,0.1);
+            width: 350px;
+            text-align: center;
+        }
+        input {
+            padding: 10px;
+            width: 100%;
+            margin-bottom: 15px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+        }
+        button {
+            padding: 10px 20px;
+            margin: 5px;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        button:disabled {
+            background: #888;
+            cursor: not-allowed;
+        }
+        .log {
+            margin-top: 15px;
+            font-size: 14px;
+            color: #333;
+            text-align: left;
+            max-height: 200px;
+            overflow-y: auto;
+            border-top: 1px solid #eee;
+            padding-top: 10px;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h2>Make Payment</h2>
+    <input type="number" id="amount" placeholder="Enter amount" />
+    <button id="payBtn">Pay Now</button>
+    <button id="rapidBtn">Simulate Rapid Clicks</button>
+    <div class="log" id="log"></div>
+</div>
+
+<script>
+    const payBtn = document.getElementById('payBtn');
+    const rapidBtn = document.getElementById('rapidBtn');
+    const logDiv = document.getElementById('log');
+
+    function log(message) {
+        const p = document.createElement('p');
+        p.textContent = message;
+        logDiv.appendChild(p);
+        logDiv.scrollTop = logDiv.scrollHeight;
+    }
+
+    async function sendPayment(amount, idempotencyKey) {
+        try {
+            const response = await fetch(`http://localhost:8080/api/payments?amount=${amount}`, {
+                method: 'POST',
+                headers: {
+                    'Idempotency-Key': idempotencyKey
+                }
+            });
+            const data = await response.json();
+            log(`✅ Payment processed: ID = ${data.id}, Amount = ${data.amount}, Key = ${idempotencyKey}`);
+        } catch (error) {
+            log(`❌ Error: ${error}`);
+        }
+    }
+
+    payBtn.addEventListener('click', () => {
+        const amount = document.getElementById('amount').value;
+        if (!amount) {
+            alert("Please enter an amount");
+            return;
+        }
+        const idempotencyKey = 'idemp-' + new Date().getTime();
+        log(`➡ Sending payment request: Amount = ${amount}, Idempotency-Key = ${idempotencyKey}`);
+        payBtn.disabled = true;
+        sendPayment(amount, idempotencyKey).finally(() => payBtn.disabled = false);
+    });
+
+    rapidBtn.addEventListener('click', () => {
+        const amount = document.getElementById('amount').value;
+        if (!amount) {
+            alert("Please enter an amount");
+            return;
+        }
+        const idempotencyKey = 'idemp-fixed-123'; // SAME key to simulate duplicate clicks
+        log(`➡ Simulating 5 rapid clicks with SAME Idempotency-Key: ${idempotencyKey}`);
+
+        for (let i = 0; i < 5; i++) {
+            sendPayment(amount, idempotencyKey);
+        }
+    });
+</script>
+</body>
+</html>
